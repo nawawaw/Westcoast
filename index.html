@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Westküste USA · Roadtrip 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root {
+    --ink:#1a1a1a; --ink-soft:#4a4540;
+    --paper:#faf4eb; --sand:#e8d5b7; --sand-deep:#d4b896;
+    --terra:#c8553d; --terra-dark:#a4422f;
+    --forest:#1f3a2e; --forest-soft:#355446;
+    --rule:#c8b896;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { font-family:'IBM Plex Sans',sans-serif; background:var(--paper); color:var(--ink); display:flex; flex-direction:column; overflow:hidden; }
+  header { background:var(--forest); color:var(--paper); padding:14px 24px; border-bottom:3px double var(--sand-deep); display:flex; align-items:baseline; gap:24px; flex-shrink:0; }
+  header h1 { font-family:'Fraunces',serif; font-weight:800; font-size:24px; font-variation-settings:"opsz" 144; letter-spacing:-0.02em; }
+  header .sub { font-family:'IBM Plex Mono',monospace; font-size:12px; opacity:0.7; letter-spacing:0.05em; text-transform:uppercase; }
+  header .meta { margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:11px; opacity:0.6; letter-spacing:0.05em; }
+  .container { display:flex; flex:1; overflow:hidden; }
+  #map { flex:1; background:#d8e4d3; }
+  aside { width:440px; background:var(--paper); border-left:1px solid var(--rule); overflow-y:auto; padding:20px 22px 60px; flex-shrink:0; }
+  aside::-webkit-scrollbar { width:8px; }
+  aside::-webkit-scrollbar-track { background:var(--paper); }
+  aside::-webkit-scrollbar-thumb { background:var(--sand-deep); border-radius:4px; }
+  .timeline-head { font-family:'Fraunces',serif; font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.2em; color:var(--forest); padding-bottom:8px; border-bottom:1px solid var(--rule); margin-bottom:16px; display:flex; justify-content:space-between; align-items:baseline; }
+  .timeline-head .key { font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:0.1em; color:var(--ink-soft); font-weight:400; }
+  .day { background:transparent; border-left:2px solid var(--rule); padding:12px 14px 16px 16px; margin-bottom:4px; position:relative; cursor:pointer; transition:all 0.25s ease; }
+  .day::before { content:''; position:absolute; left:-7px; top:18px; width:12px; height:12px; border-radius:50%; background:var(--paper); border:2px solid var(--sand-deep); transition:all 0.25s ease; }
+  .day:hover { background:rgba(232,213,183,0.25); }
+  .day:hover::before { border-color:var(--terra); }
+  .day.active { background:rgba(200,85,61,0.08); border-left-color:var(--terra); }
+  .day.active::before { background:var(--terra); border-color:var(--terra); transform:scale(1.3); }
+  .day-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .day-num { font-family:'Fraunces',serif; font-weight:800; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; color:var(--terra); }
+  .day-date { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); }
+  .day-title { font-family:'Fraunces',serif; font-weight:600; font-size:17px; line-height:1.25; margin-bottom:8px; letter-spacing:-0.01em; }
+  .day-drive { display:flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-bottom:8px; }
+  .day-drive .dot { color:var(--sand-deep); }
+  .day-highways { font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--forest); background:rgba(31,58,46,0.06); padding:5px 8px; border-radius:3px; margin-bottom:10px; font-weight:500; }
+  .day-stops-label { font-family:'IBM Plex Mono',monospace; font-size:9px; text-transform:uppercase; letter-spacing:0.15em; color:var(--ink-soft); margin-bottom:5px; margin-top:8px; }
+  .day-stops ul { list-style:none; font-size:13px; line-height:1.5; }
+  .day-stops li { padding-left:14px; position:relative; margin-bottom:2px; }
+  .day-stops li::before { content:'◦'; position:absolute; left:2px; color:var(--terra); }
+  .day-stops li .note { color:var(--ink-soft); font-size:11px; font-style:italic; }
+  .day-overnight { margin-top:10px; padding-top:8px; border-top:1px dashed var(--rule); font-size:12px; color:var(--ink-soft); display:flex; align-items:center; gap:6px; }
+  .day-overnight .icon { color:var(--forest); }
+  .booked { display:inline-block; margin-left:6px; font-family:'IBM Plex Mono',monospace; font-size:9px; padding:1px 5px; border-radius:2px; text-transform:uppercase; letter-spacing:0.08em; }
+  .booked.yes { background:var(--forest); color:var(--paper); }
+  .booked.no { background:var(--terra); color:var(--paper); }
+  .booked.flex { background:var(--sand-deep); color:var(--ink); }
+  .long-day { display:inline-block; margin-left:6px; font-family:'IBM Plex Mono',monospace; font-size:9px; padding:1px 5px; background:#f0e0d0; color:var(--terra-dark); border-radius:2px; text-transform:uppercase; letter-spacing:0.08em; }
+  .marker-overnight { min-width:28px; height:28px; padding:0 7px; background:var(--terra); color:var(--paper); border-radius:14px; display:inline-flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:12px; border:2px solid var(--paper); box-shadow:0 2px 6px rgba(0,0,0,0.3); transition:transform 0.2s; cursor:pointer; white-space:nowrap; }
+  .marker-overnight.range { font-size:11px; letter-spacing:0.02em; }
+  .marker-overnight:hover { transform:scale(1.15); }
+  .marker-sight { width:14px; height:14px; background:var(--forest); border:2px solid var(--paper); border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,0.3); cursor:pointer; transition:transform 0.2s; }
+  .marker-sight:hover { transform:scale(1.3); }
+  .marker-airport { width:26px; height:26px; background:var(--ink); color:var(--paper); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; border:2px solid var(--paper); box-shadow:0 2px 6px rgba(0,0,0,0.3); }
+  .leaflet-popup-content-wrapper { background:var(--paper); border-radius:4px; box-shadow:0 6px 24px rgba(0,0,0,0.18); padding:0 !important; overflow:hidden; }
+  .leaflet-popup-content { margin:0 !important; width:300px !important; font-family:'IBM Plex Sans',sans-serif; }
+  .leaflet-popup-tip { background:var(--paper); }
+  .leaflet-popup-close-button { color:var(--paper) !important; font-size:22px !important; z-index:10; padding:6px 8px !important; text-shadow:0 1px 2px rgba(0,0,0,0.6); }
+  .popup-img-wrap { width:100%; height:160px; background:var(--sand); overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center; }
+  .popup-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+  .popup-img-loading, .popup-img-error { font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-soft); }
+  .popup-body { padding:12px 14px 14px; }
+  .popup-body h4 { font-family:'Fraunces',serif; font-weight:600; font-size:17px; line-height:1.2; color:var(--forest); margin-bottom:4px; letter-spacing:-0.01em; }
+  .popup-day-tag { font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--terra); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:8px; }
+  .popup-desc { font-size:13px; line-height:1.45; margin-bottom:6px; }
+  .popup-note { font-size:11px; line-height:1.4; color:var(--ink-soft); font-style:italic; margin-bottom:8px; padding:5px 8px; background:rgba(200,85,61,0.08); border-left:2px solid var(--terra); border-radius:0 2px 2px 0; }
+  .popup-wiki { font-size:12px; line-height:1.5; color:var(--ink-soft); margin-bottom:8px; padding-top:8px; border-top:1px dashed var(--rule); }
+  .popup-link { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--terra); text-decoration:none; border-bottom:1px solid var(--terra); padding-bottom:1px; }
+  .popup-link:hover { color:var(--terra-dark); border-color:var(--terra-dark); }
+  .popup-credit { font-family:'IBM Plex Mono',monospace; font-size:8px; color:rgba(255,255,255,0.85); position:absolute; bottom:4px; right:6px; text-shadow:0 1px 2px rgba(0,0,0,0.5); letter-spacing:0.05em; }
+  .leaflet-container { background:#d8e4d3; font-family:'IBM Plex Sans',sans-serif; }
+  .legend { background:var(--paper); padding:10px 12px; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.15); font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:1.6; letter-spacing:0.03em; }
+  .legend .row { display:flex; align-items:center; gap:6px; }
+  .legend .swatch { width:10px; height:10px; border-radius:50%; }
+  .legend .swatch.terra { background:var(--terra); }
+  .legend .swatch.forest { background:var(--forest); }
+  .legend .swatch.line { width:14px; height:3px; border-radius:0; background:var(--terra); }
+  @media (max-width:900px) {
+    .container { flex-direction:column; }
+    aside { width:100%; max-height:50vh; border-left:none; border-top:1px solid var(--rule); }
+    #map { min-height:50vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Westküste USA</h1>
+  <span class="sub">Roadtrip · 11.06 – 07.07.2026</span>
+  <span class="meta">Seattle → Las Vegas · 27 Tage</span>
+</header>
+<div class="container">
+  <div id="map"></div>
+  <aside>
+    <div class="timeline-head">
+      <span>Tagesablauf</span>
+      <span class="key">◯ klick zum Zoomen</span>
+    </div>
+    <div id="timeline"></div>
+  </aside>
+</div>
+
+<script>
+const S = {
+  pikePlace:   { name:'Pike Place Market',            coords:[47.6097,-122.3422], desc:'Belebter historischer Markt im Zentrum Seattles, bekannt für die fliegenden Fische.', wiki:'Pike_Place_Market' },
+  spaceNeedle: { name:'Space Needle',                 coords:[47.6205,-122.3493], desc:'Wahrzeichen Seattles mit Aussichtsplattform und drehendem Restaurant.', wiki:'Space_Needle' },
+  discovery:   { name:'Discovery Park',               coords:[47.6582,-122.4060], desc:'Größter Park Seattles auf ehemaligem Militärgelände, Strände und Klippenpfade.', wiki:'Discovery_Park_(Seattle)', note:'weniger touristisch, Lighthouse-Trail' },
+  chihuly:     { name:'Chihuly Garden & Glass',       coords:[47.6207,-122.3502], desc:'Glaskunst-Ausstellung von Dale Chihuly direkt neben der Space Needle.', wiki:'Chihuly_Garden_and_Glass' },
+  kerryPark:   { name:'Kerry Park Viewpoint',         coords:[47.6294,-122.3596], desc:'Klassische Skyline-Aussicht auf Seattle mit Mt. Rainier im Hintergrund.', wiki:'Kerry_Park_(Seattle)' },
+  fremontTroll:{ name:'Fremont Troll',                coords:[47.6510,-122.3473], desc:'Skurrile Riesenskulptur unter der Aurora Bridge im Fremont-Viertel.', wiki:'Fremont_Troll' },
+  hoodCanal:   { name:'Hood Canal Bridge',            coords:[47.8581,-122.6253], desc:'Eine der längsten schwimmenden Brücken der Welt.', wiki:'Hood_Canal_Bridge' },
+  hurricane:   { name:'Hurricane Ridge',              coords:[47.9694,-123.4983], desc:'Bergstraße im Olympic NP mit Panoramablick auf die Olympic Mountains.', wiki:'Hurricane_Ridge' },
+  lakeCrescent:{ name:'Lake Crescent',                coords:[48.0594,-123.7935], desc:'Tiefblauer Gletschersee im Olympic NP.', wiki:'Lake_Crescent' },
+  marymere:    { name:'Marymere Falls',               coords:[48.0567,-123.7901], desc:'Wasserfall im Olympic NP, kurze Rundwanderung.', wiki:'Marymere_Falls', note:'ca. 1,5 mi Loop' },
+  solDuc:      { name:'Sol Duc Falls',                coords:[47.9543,-123.8350], desc:'Wasserfall im Regenwald, kurze Wanderung durch dichten Wald.', wiki:'Sol_Duc_Falls' },
+  hoh:         { name:'Hoh Rainforest',               coords:[47.8606,-123.9351], desc:'Gemäßigter Regenwald mit moosbedeckten Bäumen, "Hall of Mosses" Trail.', wiki:'Hoh_Rainforest' },
+  rialto:      { name:'Rialto Beach',                 coords:[47.9211,-124.6395], desc:'Wilder Pazifikstrand mit Treibholz und Felsformationen.', wiki:'Rialto_Beach', note:'Hole-in-the-Wall bei Ebbe erreichbar' },
+  ruby:        { name:'Ruby Beach',                   coords:[47.7100,-124.4136], desc:'Strand mit Seestack-Felsen an der Olympic-Küste.', wiki:'Ruby_Beach' },
+  capeDisapp:  { name:'Cape Disappointment SP',       coords:[46.2750,-124.0517], desc:'Klippen, Leuchtturm und Lewis-&-Clark-Geschichte an der Columbia-Mündung.', wiki:'Cape_Disappointment_State_Park' },
+  ecola:       { name:'Ecola State Park',             coords:[45.9242,-123.9745], desc:'Panoramablick auf Cannon Beach und den Tillamook Rock Leuchtturm.', wiki:'Ecola_State_Park' },
+  cannon:      { name:'Cannon Beach (Haystack Rock)', coords:[45.8847,-123.9697], desc:'Markanter monolithischer Felsen direkt am Strand, Pazifik-Klassiker.', wiki:'Haystack_Rock' },
+  kiwanda:     { name:'Cape Kiwanda',                 coords:[45.2173,-123.9760], desc:'Sandsteinklippen und Düne, deutlich leerer als Cannon Beach.', wiki:'Cape_Kiwanda_State_Natural_Area' },
+  yaquina:     { name:'Yaquina Head Lighthouse',      coords:[44.6766,-124.0788], desc:'Höchster Leuchtturm Oregons mit Aussichtsplattform.', wiki:'Yaquina_Head_Light' },
+  perpetua:    { name:"Cape Perpetua / Thor's Well",  coords:[44.2807,-124.1093], desc:'Küstenformation mit "Thor\'s Well" Spritzloch und spektakulärer Brandung.', wiki:'Cape_Perpetua', note:'Gezeiten beachten — bei Flut am spektakulärsten' },
+  toketee:     { name:'Toketee Falls',                coords:[43.2614,-122.4392], desc:'Zweistufiger Wasserfall mit Säulenbasalt-Formationen, kurze Wanderung.', wiki:'Toketee_Falls' },
+  umpquaSpr:   { name:'Umpqua Hot Springs',           coords:[43.2980,-122.3611], desc:'Natürliche heiße Quellen in mehreren Pools am Hang, kurzer steiler Weg.', wiki:'Umpqua_Hot_Springs' },
+  craterLake:  { name:'Crater Lake',                  coords:[42.9446,-122.1090], desc:'Tiefster See der USA, gefüllter Vulkankrater mit Wizard Island.', wiki:'Crater_Lake' },
+  shasta:      { name:'Mt. Shasta City',              coords:[41.3099,-122.3106], desc:'Kleinstadt am Fuße des Mt. Shasta, guter Zwischenstopp.', wiki:'Mount_Shasta' },
+  goldenGate:  { name:'Golden Gate Bridge',           coords:[37.8199,-122.4783], desc:'Wahrzeichen San Franciscos, ikonische rote Hängebrücke.', wiki:'Golden_Gate_Bridge' },
+  landsEnd:    { name:'Lands End / Sutro Baths',      coords:[37.7807,-122.5119], desc:'Klippenpfad mit Sicht auf Golden Gate, Ruinen historischer Meeresbäder.', wiki:'Sutro_Baths' },
+  painted:     { name:'Painted Ladies',               coords:[37.7762,-122.4329], desc:'Reihe bunter viktorianischer Häuser am Alamo Square.', wiki:'Painted_ladies' },
+  alcatraz:    { name:'Alcatraz Island',              coords:[37.8267,-122.4233], desc:'Ehemaliges Hochsicherheitsgefängnis auf einer Insel in der Bay.', wiki:'Alcatraz_Island', note:'Tour Wochen im Voraus buchen!' },
+  wharf:       { name:"Fisherman's Wharf",            coords:[37.8080,-122.4177], desc:'Hafenviertel mit Seelöwen, Crab und Pier 39.', wiki:'Fisherman%27s_Wharf,_San_Francisco' },
+  mission:     { name:'Mission District',             coords:[37.7599,-122.4148], desc:'Lebendiges Latino-Viertel mit Wandmalereien (Murals) und Foodszene.', wiki:'Mission_District,_San_Francisco' },
+  pointReyes:  { name:'Point Reyes National Seashore',coords:[38.0686,-122.9381], desc:'Halbinsel nördlich von SF mit Klippen, Leuchtturm, Walen und Tule-Elchen.', wiki:'Point_Reyes_National_Seashore' },
+  muirWoods:   { name:'Muir Woods',                   coords:[37.8970,-122.5811], desc:'Küsten-Mammutbäume nördlich von SF.', wiki:'Muir_Woods_National_Monument', note:'Alternative: Henry Cowell deutlich weniger touristisch' },
+  tunnelView:  { name:'Tunnel View',                  coords:[37.7155,-119.6776], desc:'Klassische Aussicht auf El Capitan, Half Dome und Bridalveil Fall.', wiki:'Tunnel_View', note:'Sonnenaufgang lohnt sich' },
+  glacierPt:   { name:'Glacier Point',                coords:[37.7286,-119.5732], desc:'Aussichtspunkt hoch über dem Yosemite Valley.', wiki:'Glacier_Point', note:'Sonnenuntergang' },
+  yosemiteFls: { name:'Yosemite Falls',               coords:[37.7561,-119.5969], desc:'Einer der höchsten Wasserfälle Nordamerikas.', wiki:'Yosemite_Falls' },
+  mariposa:    { name:'Mariposa Grove',               coords:[37.5061,-119.6044], desc:'Hain mit Riesenmammutbäumen im Süden des Yosemite NP.', wiki:'Mariposa_Grove' },
+  generalSher: { name:'General Sherman Tree',         coords:[36.5816,-118.7510], desc:'Größter Baum der Erde nach Volumen, im Sequoia NP.', wiki:'General_Sherman_(tree)' },
+  moroRock:    { name:'Moro Rock',                    coords:[36.5470,-118.7651], desc:'Granitkuppel im Sequoia NP mit Treppenstufen zum Gipfel.', wiki:'Moro_Rock' },
+  griffith:    { name:'Griffith Observatory',         coords:[34.1184,-118.3004], desc:'Sternwarte über LA mit Panoramablick und Hollywood-Sign-Sicht.', wiki:'Griffith_Observatory', note:'Sonnenuntergang' },
+  hollywoodSn: { name:'Hollywood Sign',               coords:[34.1341,-118.3215], desc:'Berühmtes Schild in den Hollywood Hills.', wiki:'Hollywood_Sign' },
+  walkOfFame:  { name:'Hollywood Walk of Fame',       coords:[34.1018,-118.3406], desc:'Sterne berühmter Persönlichkeiten in Gehwegen entlang des Hollywood Blvd.', wiki:'Hollywood_Walk_of_Fame' },
+  santaMonica: { name:'Santa Monica Pier',            coords:[34.0083,-118.4988], desc:'Historischer Pier mit Riesenrad und Achterbahn am Pazifik.', wiki:'Santa_Monica_Pier' },
+  venice:      { name:'Venice Beach',                 coords:[33.9850,-118.4695], desc:'Strandpromenade mit Skatepark, Muscle Beach und Straßenkünstlern.', wiki:'Venice,_Los_Angeles' },
+  elMatador:   { name:'El Matador State Beach',       coords:[34.0353,-118.8780], desc:'Strand bei Malibu mit Felsbögen und Höhlen, deutlich weniger Touristen.', wiki:'Robert_H._Meyer_Memorial_State_Beach' },
+  mojave:      { name:'Mojave NP (Kelso Dunes)',      coords:[35.0094,-115.7036], desc:'Singende Sanddünen in der Mojave-Wüste, fast leerer Park.', wiki:'Mojave_National_Preserve', note:'optionaler Umweg, ~1h extra' },
+  lvStrip:     { name:'Las Vegas Strip',              coords:[36.1147,-115.1728], desc:'Hauptstraße mit Casinos, Themenhotels und Shows.', wiki:'Las_Vegas_Strip' },
+  hoover:      { name:'Hoover Dam',                   coords:[36.0161,-114.7377], desc:'Talsperre am Colorado River zwischen Nevada und Arizona.', wiki:'Hoover_Dam' },
+  redRock:     { name:'Red Rock Canyon',              coords:[36.1357,-115.4275], desc:'Roter Sandstein westlich von Vegas, Scenic Loop Drive.', wiki:'Red_Rock_Canyon_National_Conservation_Area' },
+  fremontSt:   { name:'Fremont Street',               coords:[36.1707,-115.1438], desc:'Altes Vegas mit überdachter Lichtshow, Alternative zum Strip.', wiki:'Fremont_Street_Experience' },
+  valleyFire:  { name:'Valley of Fire SP',            coords:[36.4858,-114.5311], desc:'Roter Sandstein in Nevada, ältester State Park, ca. 1h ab Vegas.', wiki:'Valley_of_Fire_State_Park', note:'deutlich leerer als Zion' },
+  toadstool:   { name:'Toadstool Hoodoos',            coords:[37.0822,-111.6747], desc:'Pilzförmige Felsformationen in den Vermillion Cliffs, kurze Wanderung.', wiki:'Vermilion_Cliffs_National_Monument', note:'kaum jemand da' },
+  horseshoe:   { name:'Horseshoe Bend',               coords:[36.8791,-111.5104], desc:'Hufeisenförmige Mäanderschleife des Colorado River bei Page.', wiki:'Horseshoe_Bend_(Arizona)' },
+  antelope:    { name:'Antelope Canyon',              coords:[36.8619,-111.3743], desc:'Schmaler Slot-Canyon im Navajo-Land mit Lichtspielen.', wiki:'Antelope_Canyon', note:'Tour Wochen im Voraus buchen — Pflicht!' },
+  monument:    { name:'Monument Valley',              coords:[36.9836,-110.1108], desc:'Ikonische Sandsteinformationen im Navajo Tribal Park, 17-mi Valley Drive.', wiki:'Monument_Valley' },
+  valleyGods:  { name:'Valley of the Gods',           coords:[37.2540,-109.8400], desc:'Kleinere "Schwester" des Monument Valley, kostenlos und fast menschenleer.', wiki:'Valley_of_the_Gods' },
+  navajoBr:    { name:'Navajo Bridge (Marble Canyon)',coords:[36.8156,-111.6308], desc:'Fußgängerbrücke über den Colorado River in der Marble-Canyon-Schlucht.', wiki:'Navajo_Bridge' },
+  northRim:    { name:'Grand Canyon North Rim',       coords:[36.2150,-112.0589], desc:'Nordseite des Grand Canyon, höher gelegen und deutlich leerer als der South Rim.', wiki:'Grand_Canyon_National_Park', note:'Bright Angel Point Trail, nur saisonal offen' },
+  bellagio:    { name:'Bellagio Fountains',           coords:[36.1126,-115.1767], desc:'Choreographierte Wasserspiele vor dem Bellagio-Hotel.', wiki:'Fountains_of_Bellagio' },
+  highRoller:  { name:'High Roller / LINQ',           coords:[36.1180,-115.1689], desc:'Riesenrad am LINQ Promenade.', wiki:'High_Roller_(Ferris_wheel)' },
+  bryce:       { name:'Bryce Canyon',                 coords:[37.6283,-112.1677], desc:'Amphitheater aus orange-rosa Hoodoo-Felssäulen, geomorphologisch einzigartig.', wiki:'Bryce_Canyon_National_Park', note:'Sunset Point + Navajo Loop / Queen\'s Garden Wanderung' },
+  goosenecks:  { name:'Goosenecks State Park',        coords:[37.1747,-109.9269], desc:'Tief eingeschnittene 1000ft Mäander des San Juan River.', wiki:'Goosenecks_State_Park', note:'kurzer Abstecher, fast leer' },
+  zionMain:    { name:'Zion Canyon (Hauptcanyon)',    coords:[37.2569,-112.9514], desc:'Hauptcanyon mit Shuttle: Riverside Walk, Emerald Pools, Watchman Trail.', wiki:'Zion_National_Park' },
+  canyonOL:    { name:'Canyon Overlook Trail',        coords:[37.2129,-112.9404], desc:'Kurze Wanderung östlich des Zion-Mt-Carmel-Tunnels mit Talblick.', wiki:'Zion_National_Park' },
+  kolob:       { name:'Kolob Canyons',                coords:[37.4500,-113.2050], desc:'Nördlicher Sektor des Zion NP mit eigenem Eingang, deutlich weniger Besucher.', wiki:'Kolob_Canyons' },
+  southRim:    { name:'Grand Canyon South Rim',       coords:[36.0612,-112.1080], desc:'Hauptsicht des Grand Canyon, Mather Point + Rim Trail. Touristisch, aber ikonisch.', wiki:'Grand_Canyon_National_Park', note:'Crowded — Mather Point + Yavapai Point Drive reicht für Loop-Stop' },
+  williams:    { name:'Williams, AZ',                 coords:[35.2497,-112.1910], desc:'Historische Route-66-Stadt, Gateway zum South Rim.', wiki:'Williams,_Arizona' },
+
+  // --- Seattle erweitert ---
+  gasWorks:    { name:'Gas Works Park',               coords:[47.6457,-122.3344], desc:'Stadtpark auf einem ehemaligen Gaswerk-Gelände mit Skyline-Blick über den Lake Union.', wiki:'Gas_Works_Park' },
+  ballard:     { name:'Ballard Locks',                coords:[47.6655,-122.3970], desc:'Schleusen zwischen Lake Union und Puget Sound, mit Fischtreppe.', wiki:'Hiram_M._Chittenden_Locks' },
+  snoqualmie:  { name:'Snoqualmie Falls',             coords:[47.5417,-121.8377], desc:'82m hoher Wasserfall ~45 min östlich von Seattle, bekannt aus Twin Peaks.', wiki:'Snoqualmie_Falls' },
+  // --- Olympic Peninsula erweitert ---
+  portTown:    { name:'Port Townsend',                coords:[48.1170,-122.7604], desc:'Charmante viktorianische Hafenstadt, gut für Mittagsstopp.', wiki:'Port_Townsend,_Washington' },
+  capeFlat:    { name:'Cape Flattery',                coords:[48.3854,-124.7307], desc:'Nordwestlichster Punkt der zusammenhängenden USA, Klippen und Höhlen.', wiki:'Cape_Flattery', note:'Abstecher ~2h von Olympic Hauptroute' },
+  laPush:      { name:'La Push / Second Beach',       coords:[47.8983,-124.6391], desc:'Wilder Pazifikstrand mit Seestacks im Quileute-Reservat.', wiki:'La_Push,_Washington' },
+  kalaloch:    { name:'Kalaloch Tree of Life',        coords:[47.6033,-124.3739], desc:'Sitka-Fichte, deren Wurzeln eine ausgewaschene Höhle überspannen.', wiki:'Kalaloch,_Washington' },
+  // --- Oregon Coast erweitert ---
+  astoriaCol:  { name:'Astoria Column',               coords:[46.1929,-123.8204], desc:'Aussichtsturm mit gemalten Reliefs zur Geschichte der Region.', wiki:'Astoria_Column' },
+  tillamook:   { name:'Tillamook Creamery',           coords:[45.4671,-123.8438], desc:'Käserei mit Tour, Verkostung und Eis. Klassischer Stopp auf US-101.', wiki:'Tillamook_County_Creamery_Association' },
+  hecetaHead:  { name:'Heceta Head Lighthouse',       coords:[44.1376,-124.1281], desc:'Pittoresker Leuchtturm auf Klippe, einer der meistfotografierten der USA.', wiki:'Heceta_Head_Light' },
+  sealionCv:   { name:'Sea Lion Caves',               coords:[44.1217,-124.1267], desc:'Größte Meereshöhle Nordamerikas, Lebensraum von Stellerschen Seelöwen.', wiki:'Sea_Lion_Caves' },
+  silverFalls: { name:'Silver Falls State Park',      coords:[44.8779,-122.6541], desc:'"Trail of Ten Falls" — Wanderweg hinter mehreren Wasserfällen.', wiki:'Silver_Falls_State_Park' },
+  // --- Crater Lake / Nordkalifornien erweitert ---
+  watsonFalls: { name:'Watson Falls',                 coords:[43.2456,-122.3939], desc:'82m Wasserfall, kurzer Weg, oft mit Regenbogen.', wiki:'Watson_Falls' },
+  burneyFalls: { name:'McArthur-Burney Falls',        coords:[41.0103,-121.6517], desc:'Wasserfall mit konstantem Wasserdurchfluss aus unterirdischen Quellen.', wiki:'McArthur%E2%80%93Burney_Falls_Memorial_State_Park' },
+  castleCrags: { name:'Castle Crags State Park',      coords:[41.1417,-122.3231], desc:'Granittürme entlang der I-5, kurzer Stopp möglich.', wiki:'Castle_Crags_State_Park' },
+  // --- San Francisco erweitert ---
+  coitTower:   { name:'Coit Tower',                   coords:[37.8024,-122.4058], desc:'Art-Deco-Turm auf dem Telegraph Hill mit Wandmalereien innen.', wiki:'Coit_Tower' },
+  palaceArts:  { name:'Palace of Fine Arts',          coords:[37.8029,-122.4484], desc:'Rotunde im Beaux-Arts-Stil mit Teich, Überbleibsel der Weltausstellung 1915.', wiki:'Palace_of_Fine_Arts' },
+  twinPeaks:   { name:'Twin Peaks (Viewpoint)',       coords:[37.7544,-122.4477], desc:'Höchster Aussichtspunkt im Zentrum von SF, 360°-Panorama.', wiki:'Twin_Peaks_(San_Francisco)' },
+  marinHead:   { name:'Marin Headlands / Battery Spencer', coords:[37.8324,-122.4796], desc:'Ikonischer Blick auf Golden Gate Bridge + Skyline von der Marin-Seite.', wiki:'Marin_Headlands' },
+  lombard:     { name:'Lombard Street',               coords:[37.8021,-122.4187], desc:'Kurvenreichste Straße der USA mit 8 Haarnadelkurven.', wiki:'Lombard_Street_(San_Francisco)' },
+  // --- SF → Yosemite ---
+  columbiaSHP: { name:'Columbia State Historic Park', coords:[38.0357,-120.4001], desc:'Erhaltene Gold-Rush-Stadt der 1850er, kurzer Abstecher von CA-49.', wiki:'Columbia_State_Historic_Park' },
+  // --- Yosemite erweitert ---
+  bridalveil:  { name:'Bridalveil Fall',              coords:[37.7166,-119.6464], desc:'190m hoher Wasserfall am Eingang zum Yosemite Valley.', wiki:'Bridalveil_Fall_(Yosemite)' },
+  elCapitan:   { name:'El Capitan Meadow',            coords:[37.7273,-119.6347], desc:'Wiese mit Blick auf den 900m Granitmonolithen El Capitan, Kletter-Mekka.', wiki:'El_Capitan' },
+  olmsted:     { name:'Olmsted Point',                coords:[37.8101,-119.5468], desc:'Aussichtspunkt an der Tioga Road mit Blick auf Half Dome von Norden.', wiki:'Olmsted_Point', note:'nur wenn Tioga Pass offen' },
+  // --- Sequoia / Kings Canyon ---
+  tunnelLog:   { name:'Tunnel Log',                   coords:[36.5491,-118.7635], desc:'Umgestürzter Mammutbaum mit Durchfahrt für Autos.', wiki:'Tunnel_Log' },
+  crystalCave: { name:'Crystal Cave (Sequoia)',       coords:[36.5870,-118.8290], desc:'Marmorhöhle mit geführten Touren.', wiki:'Crystal_Cave_(Sequoia_National_Park)', note:'Tickets nur online, frühzeitig buchen' },
+  kingsCanyon: { name:'Kings Canyon / Grant Grove',   coords:[36.7405,-118.9712], desc:'Nachbarpark von Sequoia mit dem "General Grant Tree" und tieferer Canyon-Landschaft.', wiki:'Kings_Canyon_National_Park' },
+  // --- LA erweitert ---
+  getty:       { name:'The Getty Center',             coords:[34.0780,-118.4740], desc:'Kunstmuseum auf Hügel mit Architektur, Garten und Skyline-Blick. Eintritt frei.', wiki:'Getty_Center' },
+  malibuPier:  { name:'Malibu Pier',                  coords:[34.0344,-118.6798], desc:'Historischer Pier mit Restaurants und Surfblick.', wiki:'Malibu_Pier' },
+  grandCentral:{ name:'Grand Central Market',         coords:[34.0509,-118.2497], desc:'Foodhalle in Downtown LA mit Ständen seit 1917.', wiki:'Grand_Central_Market' },
+  runyon:      { name:'Runyon Canyon',                coords:[34.1086,-118.3502], desc:'Wanderung in den Hollywood Hills mit Skyline-Blick.', wiki:'Runyon_Canyon_Park' },
+  // --- LA → Vegas erweitert ---
+  calico:      { name:'Calico Ghost Town',            coords:[34.9442,-116.8628], desc:'Restaurierte Silberminenstadt aus den 1880ern.', wiki:'Calico,_San_Bernardino_County,_California' },
+  sevenMagic:  { name:'Seven Magic Mountains',        coords:[35.9072,-115.3326], desc:'Kunstinstallation aus bunten Steintürmen südlich von Vegas.', wiki:'Seven_Magic_Mountains' },
+  // --- Vegas erweitert ---
+  vegasSign:   { name:'Welcome to Las Vegas Sign',    coords:[36.0820,-115.1729], desc:'Ikonisches Schild am südlichen Ende des Strip.', wiki:'Welcome_to_Fabulous_Las_Vegas_sign' },
+  // --- Vegas → Zion erweitert ---
+  snowCanyon:  { name:'Snow Canyon State Park',       coords:[37.1981,-113.6404], desc:'Roter Sandstein und Lavafelder bei St. George, weniger besucht.', wiki:'Snow_Canyon_State_Park' },
+  coralPink:   { name:'Coral Pink Sand Dunes SP',     coords:[37.0250,-112.7236], desc:'Rosa Sanddünen zwischen Kanab und Zion, kleiner Abstecher.', wiki:'Coral_Pink_Sand_Dunes_State_Park' },
+  // --- Zion erweitert ---
+  angelsLnd:   { name:'Angels Landing',               coords:[37.2696,-112.9486], desc:'Anspruchsvolle Wanderung mit Ketten, ~5h. Permit-Lotterie nötig.', wiki:'Angels_Landing', note:'Permit Pflicht — vorher im Lotteriesystem ziehen' },
+  narrows:     { name:'The Narrows',                  coords:[37.3074,-112.9476], desc:'Wanderung durch den Virgin River im engen Slot-Canyon.', wiki:'Zion_Narrows', note:'Wasserschuhe + Stock empfehlenswert' },
+  patriarchs:  { name:'Court of the Patriarchs',      coords:[37.2358,-112.9706], desc:'Drei Sandsteintürme — Abraham, Isaac, Jacob. Kurzer Halt an der Shuttle-Route.', wiki:'Court_of_the_Patriarchs' },
+  // --- Bryce → Page erweitert ---
+  redCanyon:   { name:'Red Canyon',                   coords:[37.7505,-112.3163], desc:'Mini-Bryce direkt an UT-12, kostenlos, fast leer.', wiki:'Red_Canyon_(Utah)' },
+  mossyCave:   { name:'Mossy Cave',                   coords:[37.6716,-112.1283], desc:'Kurzer Trail zu Höhle + Wasserfall am Nordrand von Bryce.', wiki:'Mossy_Cave_Trail' },
+  kodachrome:  { name:'Kodachrome Basin State Park',  coords:[37.5398,-111.9985], desc:'Bizarre Felssäulen ("Sand Pipes"), Abstecher von UT-12.', wiki:'Kodachrome_Basin_State_Park' },
+  glenCanyon:  { name:'Glen Canyon Dam',              coords:[36.9367,-111.4831], desc:'Talsperre am Colorado, schuf den Lake Powell, Aussichtspunkt + Brücke.', wiki:'Glen_Canyon_Dam' },
+  // --- Page → MV erweitert ---
+  lowerAnt:    { name:'Lower Antelope Canyon',        coords:[36.9024,-111.4119], desc:'Untere Variante des Slot-Canyons, etwas günstiger und schmaler als oben.', wiki:'Antelope_Canyon' },
+  loneRock:    { name:'Lone Rock Beach (Lake Powell)',coords:[37.0192,-111.5358], desc:'Strand mit einzelner Felsformation im Lake Powell, fahrbar.', wiki:'Lake_Powell' },
+  forrestGump: { name:'Forrest Gump Point',           coords:[37.1031,-109.9889], desc:'Punkt auf US-163 mit ikonischem MV-Blick — aus dem Film "Forrest Gump".', wiki:'Monument_Valley' },
+  mexicanHat:  { name:'Mexican Hat (Felsen)',         coords:[37.1530,-109.8635], desc:'Felsformation, die wie ein umgedrehter Sombrero aussieht.', wiki:'Mexican_Hat,_Utah' },
+  // --- MV → South Rim → Vegas erweitert ---
+  cameronTP:   { name:'Cameron Trading Post',         coords:[35.8709,-111.4108], desc:'Historischer Trading Post an US-89, gut für Pause und Souvenirs.', wiki:'Cameron,_Arizona' },
+  desertView:  { name:'Desert View Watchtower',       coords:[36.0420,-111.8268], desc:'Stein-Aussichtsturm am Ost-Eingang des Grand Canyon South Rim, von Mary Colter entworfen.', wiki:'Desert_View_Watchtower' },
+  seligman:    { name:'Seligman (Route 66)',          coords:[35.3258,-112.8743], desc:'Vorbild für die Stadt "Radiator Springs" aus Cars — Route-66-Nostalgie.', wiki:'Seligman,_Arizona' },
+  oatman:      { name:'Oatman (Route 66)',            coords:[35.0264,-114.3833], desc:'Geistermine auf Route 66 mit frei umherlaufenden wilden Eseln.', wiki:'Oatman,_Arizona', note:'großer Umweg vom direkten Weg' }
+};
+
+const days = [
+  { n:1, date:'11.06 Mi', title:'Anreise Seattle',
+    drive:{ time:'~30 min', dist:'20 mi', hw:['I-405 N','I-90 E'] },
+    waypoints:[[47.4502,-122.3088],[47.5301,-122.0326]], stops:[],
+    overnight:{ name:'Issaquah', coords:[47.5301,-122.0326], booked:'yes' },
+    note:'Landung SEA 16:00' },
+  { n:2, date:'12.06 Do', title:'Seattle Tag 1',
+    stops:[S.pikePlace,S.spaceNeedle,S.discovery,S.gasWorks,S.ballard],
+    overnight:{ name:'Issaquah', coords:[47.5301,-122.0326], booked:'yes' } },
+  { n:3, date:'13.06 Fr', title:'Seattle Tag 2',
+    stops:[S.chihuly,S.kerryPark,S.fremontTroll,S.snoqualmie],
+    overnight:{ name:'Issaquah', coords:[47.5301,-122.0326], booked:'yes' } },
+  { n:4, date:'14.06 Sa', title:'Seattle → Olympic NP',
+    drive:{ time:'~3h', dist:'150 mi', hw:['I-90 W','I-5 N','WA-104 W (Hood Canal Bridge)','US-101 W'] },
+    waypoints:[[47.5301,-122.0326],[47.8581,-122.6253],[48.1181,-123.4307]],
+    stops:[S.hoodCanal,S.portTown],
+    overnight:{ name:'Port Angeles', coords:[48.1181,-123.4307], booked:'yes' } },
+  { n:5, date:'15.06 So', title:'Olympic NP — Norden',
+    stops:[S.hurricane,S.lakeCrescent,S.marymere,S.solDuc,S.capeFlat],
+    overnight:{ name:'Olympic NP (Zelt)', coords:[47.9694,-123.4983], booked:'yes' } },
+  { n:6, date:'16.06 Mo', title:'Olympic NP — Westküste',
+    stops:[S.hoh,S.rialto,S.ruby,S.laPush,S.kalaloch],
+    overnight:{ name:'Olympic NP (Zelt)', coords:[47.8606,-123.9351], booked:'yes' } },
+  { n:7, date:'17.06 Di', title:'Olympic → Astoria',
+    drive:{ time:'~5,5h', dist:'270 mi', hw:['US-101 S','Astoria-Megler Bridge'] },
+    waypoints:[[47.8606,-123.9351],[46.2750,-124.0517],[46.1879,-123.8313]],
+    stops:[S.capeDisapp,S.astoriaCol],
+    overnight:{ name:'Astoria', coords:[46.1879,-123.8313], booked:'yes' } },
+  { n:8, date:'18.06 Mi', title:'Astoria → Newport',
+    drive:{ time:'~3,5h', dist:'160 mi', hw:['US-101 S'] },
+    waypoints:[[46.1879,-123.8313],[45.9242,-123.9745],[45.4671,-123.8438],[45.2173,-123.9760],[44.6368,-124.0535]],
+    stops:[S.ecola,S.cannon,S.tillamook,S.kiwanda],
+    overnight:{ name:'Newport', coords:[44.6368,-124.0535], booked:'yes' } },
+  { n:9, date:'19.06 Do', title:'Newport → Corvallis',
+    drive:{ time:'~3h mit Stopps', dist:'130 mi', hw:['US-101 S','US-20 E'] },
+    waypoints:[[44.6368,-124.0535],[44.6766,-124.0788],[44.1217,-124.1267],[44.1376,-124.1281],[44.2807,-124.1093],[44.5646,-123.2620]],
+    stops:[S.yaquina,S.sealionCv,S.hecetaHead,S.perpetua],
+    overnight:{ name:'Corvallis (Tobias)', coords:[44.5646,-123.2620], booked:'yes' } },
+  { n:10, date:'20.06 Fr', title:'Corvallis', stops:[],
+    overnight:{ name:'Corvallis (Tobias)', coords:[44.5646,-123.2620], booked:'yes' } },
+  { n:11, date:'21.06 Sa', title:'Corvallis → Crater Lake',
+    drive:{ time:'~5h', dist:'280 mi', hw:['I-5 S','OR-138 E (Umpqua Scenic Byway)'] },
+    waypoints:[[44.5646,-123.2620],[43.2614,-122.4392],[42.9446,-122.1090]],
+    stops:[S.toketee,S.watsonFalls,S.umpquaSpr,S.craterLake],
+    overnight:{ name:'Crater Lake / Klamath Falls', coords:[42.8684,-122.1685], booked:'no' } },
+  { n:12, date:'22.06 So', title:'Crater Lake → San Francisco',
+    drive:{ time:'~8h', dist:'440 mi', hw:['OR-62 S','US-97 S','I-5 S','I-505 S','I-80 W'] },
+    waypoints:[[42.8684,-122.1685],[41.0103,-121.6517],[41.3099,-122.3106],[41.1417,-122.3231],[37.7749,-122.4194]],
+    stops:[S.burneyFalls,S.shasta,S.castleCrags],
+    overnight:{ name:'Hotel des Arts SF', coords:[37.7920,-122.4039], booked:'flex' },
+    longDay:true, note:'Hotel des Arts erst ab 23.06 gebucht — 1 Nacht verlängern' },
+  { n:13, date:'23.06 Mo', title:'San Francisco Tag 1',
+    stops:[S.goldenGate,S.marinHead,S.landsEnd,S.palaceArts,S.painted,S.twinPeaks],
+    overnight:{ name:'Hotel des Arts SF', coords:[37.7920,-122.4039], booked:'yes' } },
+  { n:14, date:'24.06 Di', title:'San Francisco Tag 2',
+    stops:[S.alcatraz,S.wharf,S.lombard,S.coitTower,S.mission],
+    overnight:{ name:'Hotel des Arts SF', coords:[37.7920,-122.4039], booked:'yes' } },
+  { n:15, date:'25.06 Mi', title:'San Francisco Tag 3 / Point Reyes',
+    stops:[S.pointReyes,S.muirWoods],
+    overnight:{ name:'Hotel des Arts SF', coords:[37.7920,-122.4039], booked:'yes' } },
+  { n:16, date:'26.06 Do', title:'SF → Yosemite Valley',
+    drive:{ time:'~4,5h', dist:'200 mi', hw:['I-580 E','I-205 E','CA-99 S','CA-140 E'] },
+    waypoints:[[37.7749,-122.4194],[38.0357,-120.4001],[37.4877,-119.9357]],
+    stops:[S.columbiaSHP],
+    overnight:{ name:'Yosemite Bug (Midpines)', coords:[37.4877,-119.9357], booked:'yes' } },
+  { n:17, date:'27.06 Fr', title:'Yosemite NP',
+    stops:[S.tunnelView,S.bridalveil,S.elCapitan,S.yosemiteFls,S.glacierPt,S.olmsted,S.mariposa],
+    overnight:{ name:'Yosemite Bug (Midpines)', coords:[37.4877,-119.9357], booked:'yes' } },
+  { n:18, date:'28.06 Sa', title:'Yosemite → Sequoia → LA',
+    drive:{ time:'~9h Fahrt + Park', dist:'~430 mi', hw:['CA-41 S','CA-180 E (Sequoia)','CA-99 S','I-5 S'] },
+    waypoints:[[37.4877,-119.9357],[36.7405,-118.9712],[36.5816,-118.7510],[34.0928,-118.3287]],
+    stops:[S.kingsCanyon,S.generalSher,S.tunnelLog,S.moroRock,S.crystalCave],
+    overnight:{ name:'Hollywood Inn Suites', coords:[34.0928,-118.3287], booked:'yes' }, longDay:true },
+  { n:19, date:'29.06 So', title:'Los Angeles Tag 1',
+    stops:[S.griffith,S.hollywoodSn,S.runyon,S.walkOfFame,S.grandCentral],
+    overnight:{ name:'Hollywood Inn Suites', coords:[34.0928,-118.3287], booked:'yes' } },
+  { n:20, date:'30.06 Mo', title:'Los Angeles Tag 2',
+    stops:[S.getty,S.santaMonica,S.venice,S.malibuPier,S.elMatador],
+    overnight:{ name:'Hollywood Inn Suites', coords:[34.0928,-118.3287], booked:'yes' } },
+  { n:21, date:'01.07 Di', title:'LA → Las Vegas',
+    drive:{ time:'~4,5h', dist:'270 mi', hw:['I-15 N'] },
+    waypoints:[[34.0928,-118.3287],[34.9442,-116.8628],[35.0094,-115.7036],[35.9072,-115.3326],[36.1146,-115.1545]],
+    stops:[S.calico,S.mojave,S.sevenMagic],
+    overnight:{ name:'Tuscany Suites (1 Nacht)', coords:[36.1146,-115.1545], booked:'flex' },
+    note:'Tuscany-Buchung von 2 auf 1 Nacht kürzen' },
+  { n:22, date:'02.07 Mi', title:'Vegas → Valley of Fire → Springdale',
+    drive:{ time:'~3,5h + Park', dist:'~180 mi', hw:['I-15 N','NV-169 (Valley of Fire)','I-15 N','UT-9 E'] },
+    waypoints:[[36.1146,-115.1545],[36.0820,-115.1729],[36.4858,-114.5311],[37.1981,-113.6404],[37.0250,-112.7236],[37.1980,-112.9870]],
+    stops:[S.vegasSign,S.valleyFire,S.snowCanyon,S.coralPink,S.kolob],
+    overnight:{ name:'Springdale (Zion-Tor)', coords:[37.1880,-112.9870], booked:'no' },
+    note:'Kolob Canyons als optionaler Stopp — eigener Eingang, weniger Besucher' },
+  { n:23, date:'03.07 Do', title:'Zion Hauptcanyon',
+    stops:[S.patriarchs,S.zionMain,S.angelsLnd,S.narrows,S.canyonOL],
+    overnight:{ name:'Zion Park Motel', coords:[37.2034,-112.9842], booked:'yes' } },
+  { n:24, date:'04.07 Fr', title:'Zion → Bryce → Page',
+    drive:{ time:'~4,5h + Bryce', dist:'~280 mi', hw:['UT-9 E','US-89 N','UT-12 E (Bryce)','US-89 S'] },
+    waypoints:[[37.2034,-112.9842],[37.7505,-112.3163],[37.6283,-112.1677],[37.6716,-112.1283],[37.5398,-111.9985],[37.0822,-111.6747],[36.9367,-111.4831],[36.9147,-111.4558]],
+    stops:[S.redCanyon,S.bryce,S.mossyCave,S.kodachrome,S.toadstool,S.glenCanyon],
+    overnight:{ name:'Page (AZ)', coords:[36.9147,-111.4558], booked:'no' } },
+  { n:25, date:'05.07 Sa', title:'Page → Antelope Canyon → Monument Valley',
+    drive:{ time:'~3h + Tour-Stopps', dist:'~180 mi', hw:['US-89 S','US-160 E','US-163 N'] },
+    waypoints:[[36.9147,-111.4558],[36.8619,-111.3743],[36.9024,-111.4119],[36.8791,-111.5104],[37.0192,-111.5358],[37.1031,-109.9889],[36.9836,-110.1108],[37.1530,-109.8635],[37.2540,-109.8400],[37.1747,-109.9269],[36.7273,-110.2528]],
+    stops:[S.antelope,S.lowerAnt,S.horseshoe,S.loneRock,S.forrestGump,S.monument,S.mexicanHat,S.valleyGods,S.goosenecks],
+    overnight:{ name:'Kayenta / Monument Valley', coords:[36.7273,-110.2528], booked:'no' } },
+  { n:26, date:'06.07 So', title:'MV → Grand Canyon (South Rim) → Hoover Dam → Vegas',
+    drive:{ time:'~10–11h', dist:'~600 mi', hw:['US-163 S','US-160 W','US-89 S','AZ-64 W','I-40 W','US-93 N (Hoover Dam)'] },
+    waypoints:[[36.7273,-110.2528],[36.9836,-110.1108],[35.8709,-111.4108],[36.0420,-111.8268],[36.0612,-112.1080],[35.2497,-112.1910],[35.3258,-112.8743],[36.0161,-114.7377],[36.1699,-115.1398]],
+    stops:[S.monument,S.cameronTP,S.desertView,S.southRim,S.williams,S.seligman,S.hoover],
+    overnight:{ name:'Excalibur Las Vegas', coords:[36.0986,-115.1750], booked:'flex' },
+    longDay:true, note:'Excalibur von 2 auf 1 Nacht kürzen — Hardcore-Tag, früh los (5–6 Uhr). Rückweg via I-40 + US-93 statt I-15 → echter Loop.' },
+  { n:27, date:'07.07 Mo', title:'Abflug Las Vegas (17:00)',
+    drive:{ time:'~15 min', dist:'5 mi', hw:['Las Vegas Blvd S','I-215'] },
+    waypoints:[[36.0986,-115.1750],[36.0840,-115.1537]], stops:[],
+    overnight:{ name:'Harry Reid Intl. Airport (LAS)', coords:[36.0840,-115.1537], booked:'yes' } }
+];
+
+// Karte
+const map = L.map('map', { zoomControl:true }).setView([40.5,-120], 5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  attribution:'© OpenStreetMap · © CARTO', subdomains:'abcd', maxZoom:19
+}).addTo(map);
+
+const legend = L.control({ position:'bottomleft' });
+legend.onAdd = function() {
+  const div = L.DomUtil.create('div','legend');
+  div.innerHTML = `
+    <div class="row"><span class="swatch terra"></span> Übernachtung</div>
+    <div class="row"><span class="swatch forest"></span> Sehenswürdigkeit</div>
+    <div class="row"><span class="swatch line"></span> Route</div>`;
+  return div;
+};
+legend.addTo(map);
+
+// Wikipedia
+const wikiCache = {};
+async function loadWiki(slug) {
+  if (slug in wikiCache) return wikiCache[slug];
+  for (const lang of ['de','en']) {
+    try {
+      const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (data.type === 'disambiguation') continue;
+      if (data.thumbnail || data.extract) {
+        wikiCache[slug] = {
+          thumb: data.thumbnail?.source,
+          extract: data.extract,
+          url: data.content_urls?.desktop?.page,
+          lang
+        };
+        return wikiCache[slug];
+      }
+    } catch(e) {}
+  }
+  wikiCache[slug] = null;
+  return null;
+}
+
+let popupCounter = 0;
+function buildPopupHtml(stop, dayInfo, showImg=true) {
+  const id = 'popup_' + (++popupCounter);
+  return { id, html: `
+    <div class="popup-card" data-id="${id}">
+      ${showImg && stop.wiki ? '<div class="popup-img-wrap"><div class="popup-img-loading">Bild lädt…</div></div>' : ''}
+      <div class="popup-body">
+        <h4>${stop.name}</h4>
+        <div class="popup-day-tag">${dayInfo}</div>
+        ${stop.desc ? `<p class="popup-desc">${stop.desc}</p>` : ''}
+        ${stop.note ? `<p class="popup-note">💡 ${stop.note}</p>` : ''}
+        <div class="popup-wiki" style="display:none"></div>
+        <a class="popup-link" target="_blank" rel="noopener" style="display:none">Wikipedia →</a>
+      </div>
+    </div>` };
+}
+
+async function hydratePopup(stop, popupEl) {
+  if (!stop.wiki) return;
+  const data = await loadWiki(stop.wiki);
+  const imgWrap = popupEl.querySelector('.popup-img-wrap');
+  const wikiDiv = popupEl.querySelector('.popup-wiki');
+  const link = popupEl.querySelector('.popup-link');
+  if (!data) {
+    if (imgWrap) imgWrap.innerHTML = '<div class="popup-img-error">Kein Bild verfügbar</div>';
+    return;
+  }
+  if (data.thumb && imgWrap) {
+    imgWrap.innerHTML = `<img src="${data.thumb}" alt="${stop.name}" loading="lazy"><span class="popup-credit">Bild: Wikipedia</span>`;
+  } else if (imgWrap) {
+    imgWrap.style.display = 'none';
+  }
+  if (data.extract && wikiDiv) {
+    const text = data.extract.length > 240 ? data.extract.slice(0,240).trim() + '…' : data.extract;
+    wikiDiv.textContent = text;
+    wikiDiv.style.display = 'block';
+  }
+  if (data.url && link) {
+    link.href = data.url;
+    link.style.display = 'inline-block';
+  }
+}
+
+// Marker
+const dayMarkers = {};
+const allBounds = [];
+
+L.marker([47.4502,-122.3088], {
+  icon: L.divIcon({ className:'', html:'<div class="marker-airport">✈</div>', iconSize:[26,26], iconAnchor:[13,13] })
+}).addTo(map).bindPopup('<div class="popup-card"><div class="popup-body"><h4>Seattle-Tacoma Airport (SEA)</h4><div class="popup-day-tag">Start · 11.06</div><p class="popup-desc">Ankunft 16:00.</p></div></div>', { maxWidth:320 });
+
+// Overnight markers — gruppiert pro Schlafort
+const overnightGroups = new Map();
+days.forEach((d, idx) => {
+  if (!d.overnight) return;
+  const key = d.overnight.coords.join(',');
+  if (!overnightGroups.has(key)) {
+    overnightGroups.set(key, { coords: d.overnight.coords, name: d.overnight.name, booked: d.overnight.booked, days: [] });
+  }
+  overnightGroups.get(key).days.push({ idx, n: d.n, date: d.date, title: d.title });
+});
+
+function dayRangeLabel(daysArr) {
+  if (daysArr.length === 1) return String(daysArr[0].n);
+  const nums = daysArr.map(d => d.n).sort((a,b) => a-b);
+  let consec = true;
+  for (let i=1; i<nums.length; i++) if (nums[i] !== nums[i-1]+1) { consec = false; break; }
+  return consec ? `${nums[0]}–${nums[nums.length-1]}` : nums.join('·');
+}
+
+overnightGroups.forEach(g => {
+  const label = dayRangeLabel(g.days);
+  const isRange = label.length > 2;
+  const w = Math.max(28, label.length * 9 + 12);
+  const icon = L.divIcon({
+    className: '',
+    html: `<div class="marker-overnight${isRange ? ' range' : ''}">${label}</div>`,
+    iconSize: [w, 28],
+    iconAnchor: [w/2, 14]
+  });
+  const m = L.marker(g.coords, { icon }).addTo(map);
+  const bookedTag = {
+    yes: '<span class="booked yes">gebucht</span>',
+    no: '<span class="booked no">noch buchen</span>',
+    flex: '<span class="booked flex">anpassen</span>'
+  }[g.booked] || '';
+  const nightsList = g.days.map(dd =>
+    `<li style="padding:3px 0;border-bottom:1px dashed var(--rule);"><b>Nacht ${dd.n}</b> · ${dd.date}<br><span style="color:var(--ink-soft);font-size:11px;">${dd.title}</span></li>`
+  ).join('');
+  const popHtml = `
+    <div class="popup-card">
+      <div class="popup-body">
+        <h4>🛏 ${g.name} ${bookedTag}</h4>
+        <div class="popup-day-tag">${g.days.length} Nacht${g.days.length>1 ? 'e' : ''} hier</div>
+        <ul style="list-style:none;padding:0;font-size:12px;line-height:1.4;margin-top:4px;">
+          ${nightsList}
+        </ul>
+      </div>
+    </div>`;
+  m.bindPopup(popHtml, { maxWidth: 320, minWidth: 280 });
+  m.on('popupopen', () => focusDay(g.days[0].idx, false));
+  allBounds.push(g.coords);
+});
+
+days.forEach((d, idx) => {
+  (d.stops || []).forEach(s => {
+    const icon = L.divIcon({ className:'', html:'<div class="marker-sight"></div>', iconSize:[14,14], iconAnchor:[7,7] });
+    const m = L.marker(s.coords, { icon }).addTo(map);
+    const { id, html } = buildPopupHtml(s, `Tag ${d.n} · ${d.date}`, true);
+    m.bindPopup(html, { maxWidth:320, minWidth:300 });
+    m.on('popupopen', () => {
+      const el = document.querySelector(`.popup-card[data-id="${id}"]`);
+      if (el) hydratePopup(s, el);
+    });
+    allBounds.push(s.coords);
+  });
+});
+
+if (allBounds.length) map.fitBounds(allBounds, { padding:[40,40] });
+
+// Routen
+async function loadRoute(idx) {
+  const d = days[idx];
+  if (!d.waypoints || d.waypoints.length < 2) return;
+  const coordStr = d.waypoints.map(c => `${c[1]},${c[0]}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    if (data.routes && data.routes[0]) {
+      const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      L.polyline(coords, { color:'#c8553d', weight:3.5, opacity:0.75, lineJoin:'round', lineCap:'round' }).addTo(map);
+      return;
+    }
+  } catch(e) {}
+  L.polyline(d.waypoints, { color:'#c8553d', weight:2.5, opacity:0.55, dashArray:'6,6' }).addTo(map);
+}
+(async () => {
+  for (let i = 0; i < days.length; i++) {
+    await loadRoute(i);
+    await new Promise(r => setTimeout(r, 180));
+  }
+})();
+
+// Timeline
+const tl = document.getElementById('timeline');
+days.forEach((d, idx) => {
+  const div = document.createElement('div');
+  div.className = 'day';
+  div.dataset.idx = idx;
+  let stopsHtml = '';
+  if (d.stops && d.stops.length) {
+    stopsHtml = `<div class="day-stops">
+      <div class="day-stops-label">Stopps</div>
+      <ul>${d.stops.map(s => `<li>${s.name}${s.note ? ' <span class="note">— '+s.note+'</span>' : ''}</li>`).join('')}</ul>
+    </div>`;
+  }
+  let driveHtml = '';
+  if (d.drive) {
+    driveHtml = `
+      <div class="day-drive">
+        <span>🚗 ${d.drive.time}</span><span class="dot">·</span><span>${d.drive.dist}</span>
+        ${d.longDay ? '<span class="long-day">langer Tag</span>' : ''}
+      </div>
+      <div class="day-highways">${d.drive.hw.join(' → ')}</div>`;
+  }
+  const bookedLabel = {
+    yes:'<span class="booked yes">gebucht</span>',
+    no:'<span class="booked no">noch buchen</span>',
+    flex:'<span class="booked flex">verlängern</span>'
+  }[d.overnight?.booked] || '';
+  const noteHtml = d.note ? `<div style="font-size:11px;color:var(--ink-soft);font-style:italic;margin-top:6px;">${d.note}</div>` : '';
+  div.innerHTML = `
+    <div class="day-head">
+      <span class="day-num">Tag ${d.n.toString().padStart(2,'0')}</span>
+      <span class="day-date">${d.date}</span>
+    </div>
+    <div class="day-title">${d.title}</div>
+    ${driveHtml}
+    ${stopsHtml}
+    ${d.overnight ? `<div class="day-overnight"><span class="icon">🛏</span> ${d.overnight.name}${bookedLabel}</div>` : ''}
+    ${noteHtml}`;
+  div.onclick = () => focusDay(idx, true);
+  tl.appendChild(div);
+});
+
+function focusDay(idx, scrollTimeline) {
+  document.querySelectorAll('.day').forEach(el => el.classList.remove('active'));
+  const card = document.querySelector(`.day[data-idx="${idx}"]`);
+  if (card) {
+    card.classList.add('active');
+    card.scrollIntoView({ behavior:'smooth', block: scrollTimeline ? 'center' : 'nearest' });
+  }
+  const d = days[idx];
+  if (d.waypoints && d.waypoints.length > 1) {
+    map.flyToBounds(d.waypoints, { padding:[60,60], maxZoom:10, duration:0.8 });
+  } else if (d.overnight) {
+    map.flyTo(d.overnight.coords, 11, { duration:0.8 });
+  }
+}
+</script>
+</body>
+</html>
